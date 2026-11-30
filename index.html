@@ -13,7 +13,9 @@
 .edit{position:absolute;left:8px;bottom:6px;font-size:13px;color:#8a6a1c;background:none;border:0;padding:6px}
 .empty{text-align:center;color:#6a7a70;padding:30px 10px}
 .fab{position:fixed;bottom:14px;right:50%;transform:translateX(50%);background:#b98a2f;color:#fff;border:0;border-radius:30px;padding:15px 30px;font-size:18px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.3);font-family:inherit}
+.fab.lock{background:#17453f;font-size:17px;padding:14px 26px}
 .ro{text-align:center;font-size:12px;color:#7a8a80;margin-top:14px}
+.lockline{text-align:center;margin-top:12px}.lockline button{background:none;border:0;color:#8a6a1c;font-family:inherit;font-size:13px;padding:6px}
 .sheet{position:fixed;inset:0;background:rgba(10,30,26,.55);display:none;align-items:flex-end;justify-content:center;z-index:5}
 .card{background:#fffaf0;width:100%;max-width:520px;border-radius:20px 20px 0 0;padding:16px;max-height:92vh;overflow:auto}
 label{display:block;font-weight:700;margin:10px 0 4px}input,textarea{width:100%;font:inherit;font-size:17px;padding:11px;border:1.5px solid #b98a2f;border-radius:10px;background:#fff;color:#17453f}
@@ -22,41 +24,82 @@ label{display:block;font-weight:700;margin:10px 0 4px}input,textarea{width:100%;
 .save{width:100%;margin-top:14px;padding:15px;border:0;border-radius:12px;background:#17453f;color:#fff;font-size:18px;font-weight:700;font-family:inherit}
 .del{width:100%;margin-top:8px;padding:11px;border:0;background:none;color:#a8392b;font-size:15px;font-family:inherit}.cancel{width:100%;padding:10px;border:0;background:none;color:#555;font-family:inherit;font-size:15px}
 .err{color:#a8392b;text-align:center;padding:30px}
-.srow{background:#fffdf6;border:1.5px solid #c9a24a;border-radius:12px;padding:10px;margin:8px 0}.srow .n{font-weight:700;font-size:17px}.lk{font-size:12px;direction:ltr;text-align:left;word-break:break-all;background:#f3ecdb;border-radius:8px;padding:6px;margin-top:6px}
+.hint{font-size:14px;color:#5c6b62;margin:8px 0 0;line-height:1.5}
+.srow{background:#fffdf6;border:1.5px solid #c9a24a;border-radius:12px;padding:10px;margin:8px 0}.srow .n{font-weight:700;font-size:17px}
+.lb{font-size:12px;color:#8a6a1c;margin-top:6px}.st{font-size:13px;color:#4a5a52;margin-top:2px}
+.lk{font-size:12px;direction:ltr;text-align:left;word-break:break-all;background:#f3ecdb;border-radius:8px;padding:6px;margin-top:3px}
 .cp{margin-top:4px;padding:8px 12px;border:1.5px solid #b98a2f;background:#fff;border-radius:10px;font-family:inherit;font-size:14px;color:#17453f}
+.row3{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.act{flex:1 1 46%;padding:10px;border:1.5px solid #b98a2f;background:#fff;border-radius:10px;font-family:inherit;font-size:13px;color:#17453f}
+.act.danger{color:#a8392b;border-color:#a8392b}
 </style></head><body><div class="wrap" id="app"><div class="empty">جاري التحميل…</div></div>
 <div class="sheet" id="sh"><div class="card" id="card"></div></div>
 <script>
-var API='https://script.google.com/macros/s/AKfycbxdpika5w7Sn0Esjk6VTkKVi5B5PBkP--pgSGy9r9V-3JmeeP6uxDAJ1I-z37fPicPeGQ/exec';var _q=new URLSearchParams(location.search);var P={s:_q.get('s')||'',k:_q.get('k')||'',m:_q.get('m')||''},D=null,cur=null,stt='present';
+var API='https://script.google.com/macros/s/AKfycbxdpika5w7Sn0Esjk6VTkKVi5B5PBkP--pgSGy9r9V-3JmeeP6uxDAJ1I-z37fPicPeGQ/exec';
+var _q=new URLSearchParams(location.search);
+var P={s:_q.get('s')||'',k:_q.get('k')||'',m:_q.get('m')||''};
+var D=null,cur=null,stt='present',EDIT=false,PIN='',LINKS=[];
 function api(o,n){n=n||0;var u=API+'?'+new URLSearchParams(o).toString();var c=window.AbortController?new AbortController():null;var t=setTimeout(function(){if(c)c.abort();},12000);
 return fetch(u,c?{signal:c.signal}:{}).then(function(r){clearTimeout(t);return r.json();}).then(function(j){if(j&&j.err&&o.a!=='get')throw new Error(j.err);return j;}).catch(function(e){clearTimeout(t);if(n<3&&o.a==='get')return api(o,n+1);throw e;});}
 function baseUrl(){return location.origin+location.pathname;}
 function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function dfmt(s){try{var d=new Date(s+'T12:00:00');return d.toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'});}catch(e){return s;}}
 function cover(t){return '<div class="cover"><div class="orn">✦ ✧ ✦ ✧ ✦</div><h1>كراسة المتابعة</h1><div class="sub">الحضور والحفظ</div>'+(t?'<div class="name">'+esc(t)+'</div>':'')+'</div>';}
-function load(){api({a:'get',s:P.s,k:P.k,m:P.m}).then(function(r){D=r;render();}).catch(function(e){document.getElementById('app').innerHTML=cover('')+'<div class="err">تعذر التحميل. تأكدي من الإنترنت وأعيدي المحاولة.</div>';});}
+function pk(){return 'kp_'+P.s;}
+function normPin(v){return String(v||'').replace(/[\u0660-\u0669]/g,function(c){return String(c.charCodeAt(0)-1632);}).replace(/[\u06F0-\u06F9]/g,function(c){return String(c.charCodeAt(0)-1776);}).replace(/[^0-9]/g,'');}
+function lsGet(){try{return localStorage.getItem(pk())||'';}catch(e){return '';}}
+function lsSet(v){try{if(v)localStorage.setItem(pk(),v);else localStorage.removeItem(pk());}catch(e){}}
+function load(){api({a:'get',s:P.s,k:P.k,m:P.m}).then(function(r){D=r;
+ if(!D.err&&!D.admin&&D.keyOk){var sp=lsGet();if(sp){PIN=sp;api({a:'auth',s:P.s,k:P.k,p:PIN}).then(function(){EDIT=true;render();}).catch(function(){PIN='';lsSet('');render();});return;}}
+ render();}).catch(function(){document.getElementById('app').innerHTML=cover('')+'<div class="err">تعذر التحميل. تأكدي من الإنترنت وأعيدي المحاولة.</div>';});}
 function render(){var a=document.getElementById('app');
- if(D.err){a.innerHTML=cover('')+'<div class="err">الرابط غير صحيح</div>';return;}
- if(D.admin){var h=cover('إدارة الكراسات')+'<div style="margin-top:12px"><input id="nn" placeholder="اسم الطالبة"><button class="save" onclick="addS()">+ إضافة طالبة</button></div>';
-  D.students.forEach(function(s){var u1=baseUrl()+'?s='+s.id,u2=baseUrl()+'?s='+s.id+'&k='+s.key;
-   h+='<div class="srow"><div class="n">'+esc(s.name)+'</div>رابط الطالبة (للعرض فقط):<div class="lk">'+u1+'</div><button class="cp" onclick="cp(\''+u1+'\')">نسخ</button><br>رابط المُعلمة (للتعديل):<div class="lk">'+u2+'</div><button class="cp" onclick="cp(\''+u2+'\')">نسخ</button></div>';});
-  a.innerHTML=h;return;}
- var p=0,b=0;D.rows.forEach(function(r){r.status==='present'?p++:b++;});
- var h=cover(D.name)+'<div class="stats"><div class="stat"><b>'+D.rows.length+'</b><span>الحصص</span></div><div class="stat"><b>'+p+'</b><span>حضرت</span></div><div class="stat"><b>'+b+'</b><span>غابت</span></div></div>';
- if(!D.rows.length)h+='<div class="empty">لا توجد حصص مسجلة بعد</div>';
- D.rows.forEach(function(r){h+='<div class="page"><div class="top"><span class="date">'+esc(dfmt(r.date))+'</span><span class="badge '+(r.status==='present'?'p">حضرت ✓':'a">غابت ✗')+'</span></div>'+(r.stop?'<div class="stop"><i>وقفت عند:</i> '+esc(r.stop)+'</div>':'')+(r.notes?'<div class="notes">'+esc(r.notes)+'</div>':'')+(D.edit?'<button class="edit" onclick="openF(\''+r.rid+'\')">✎ تعديل</button>':'')+'</div>';});
- if(D.edit)h+='<button class="fab" onclick="openF()">+ حصة جديدة</button>';else h+='<div class="ro">للعرض فقط</div>';
+ if(D.err){a.innerHTML=cover('')+'<div class="err">'+(D.err==='none'?'الرابط غير صحيح':'تعذر فتح الكراسة')+'</div>';return;}
+ if(D.admin){renderAdmin();return;}
+ var p=0,b=0;(D.rows||[]).forEach(function(r){r.status==='present'?p++:b++;});
+ var h=cover(D.name)+'<div class="stats"><div class="stat"><b>'+(D.rows||[]).length+'</b><span>الحصص</span></div><div class="stat"><b>'+p+'</b><span>حضرت</span></div><div class="stat"><b>'+b+'</b><span>غابت</span></div></div>';
+ if(!D.rows||!D.rows.length)h+='<div class="empty">لا توجد حصص مسجلة بعد</div>';
+ (D.rows||[]).forEach(function(r){h+='<div class="page"><div class="top"><span class="date">'+esc(dfmt(r.date))+'</span><span class="badge '+(r.status==='present'?'p">حضرت ✓':'a">غابت ✗')+'</span></div>'+(r.stop?'<div class="stop"><i>وقفت عند:</i> '+esc(r.stop)+'</div>':'')+(r.notes?'<div class="notes">'+esc(r.notes)+'</div>':'')+(EDIT?'<button class="edit" onclick="openF(\''+esc(r.rid)+'\')">✎ تعديل</button>':'')+'</div>';});
+ if(EDIT)h+='<div class="lockline"><button onclick="lockNow()">🔒 إيقاف التعديل</button></div><button class="fab" onclick="openF()">+ حصة جديدة</button>';
+ else if(D.keyOk)h+='<button class="fab lock" onclick="openPin()">🔒 تفعيل التعديل</button>';
+ else h+='<div class="ro">للعرض فقط</div>';
  a.innerHTML=h;}
+function renderAdmin(){var a=document.getElementById('app');LINKS=[];
+ var h=cover('إدارة الكراسات')+'<div class="srow"><div class="n">إضافة طالبة</div><input id="nn" placeholder="اسم الطالبة"><button class="save" onclick="addS()">+ إضافة</button></div>';
+ if(!D.students||!D.students.length)h+='<div class="empty">لا توجد طالبات بعد</div>';
+ (D.students||[]).forEach(function(s,i){var u1=baseUrl()+'?s='+s.id,u2=u1+'&k='+s.key;LINKS.push([u1,u2]);
+  h+='<div class="srow"><div class="n">'+esc(s.name)+'</div><div class="st">الرقم السري: '+(s.pinSet?'مفعّل ✓':'غير مفعّل')+'</div>'+
+  '<div class="lb">رابط الطالبة (للعرض فقط)</div><div class="lk">'+esc(u1)+'</div><button class="cp" onclick="cp('+i+',0)">نسخ</button>'+
+  '<div class="lb">رابط المعلمة (للتعديل)</div><div class="lk">'+esc(u2)+'</div><button class="cp" onclick="cp('+i+',1)">نسخ</button>'+
+  '<div class="row3"><button class="act" onclick="rot(\''+s.id+'\')">رابط معلمة جديد</button><button class="act" onclick="rst(\''+s.id+'\')">إعادة ضبط الرقم السري</button><button class="act danger" onclick="delst(\''+s.id+'\')">حذف الطالبة</button></div></div>';});
+ a.innerHTML=h;}
+function addS(){var n=document.getElementById('nn').value.trim();if(!n)return;
+ api({a:'add',m:P.m,name:n}).then(function(r){D.students=r.students;renderAdmin();}).catch(function(e){alert(e.message==='locked'?'محاولات كثيرة. حاول بعد ١٥ دقيقة.':'تعذر الإضافة');});}
+function rot(id){if(!confirm('هيتغير رابط المعلمة، والرابط القديم هيبطل شغال. متأكد؟'))return;
+ api({a:'rot',m:P.m,s:id}).then(function(r){D.students=r.students;renderAdmin();}).catch(function(e){alert(e.message==='locked'?'محاولات كثيرة. حاول بعد ١٥ دقيقة.':'تعذر التغيير');});}
+function rst(id){if(!confirm('هيتشال الرقم السري، والمعلمة هتختار رقم جديد أول مرة تفتح الرابط. متأكد؟'))return;
+ api({a:'rstpin',m:P.m,s:id}).then(function(r){D.students=r.students;renderAdmin();}).catch(function(e){alert(e.message==='locked'?'محاولات كثيرة. حاول بعد ١٥ دقيقة.':'تعذرت إعادة الضبط');});}
+function delst(id){if(!confirm('هتتحذف الطالبة وكل حصصها نهائياً. متأكد؟'))return;
+ api({a:'delst',m:P.m,s:id}).then(function(r){D.students=r.students;renderAdmin();}).catch(function(e){alert(e.message==='locked'?'محاولات كثيرة. حاول بعد ١٥ دقيقة.':'تعذر الحذف');});}
+function cp(i,w){var t=(LINKS[i]||[])[w]||'';var x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();try{document.execCommand('copy');}catch(e){}document.body.removeChild(x);alert('تم النسخ');}
 function today(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
-function openF(rid){cur=null;D.rows.forEach(function(r){if(r.rid===rid)cur=r;});stt=cur?cur.status:'present';
+function openPin(){var c=document.getElementById('card');var h='<h3 style="margin:0">🔒 التعديل</h3>';
+ if(D.pinSet){h+='<p class="hint">أدخلي الرقم السري الخاص بك.</p><label>الرقم السري</label><input id="p1" type="password" inputmode="numeric" maxlength="6" autocomplete="off">';}
+ else{h+='<p class="hint">أول مرة: اختاري رقم سري من ٤ إلى ٦ أرقام. هتحتاجيه كل مرة تفتحي الرابط من الموبايل ده.</p><label>رقم سري جديد</label><input id="p1" type="password" inputmode="numeric" maxlength="6" autocomplete="off"><label>تأكيد الرقم</label><input id="p2" type="password" inputmode="numeric" maxlength="6" autocomplete="off">';}
+ h+='<button class="save" id="pb" onclick="doPin()">'+(D.pinSet?'تأكيد':'تعيين')+'</button><button class="cancel" onclick="cl()">إلغاء</button>';
+ c.innerHTML=h;document.getElementById('sh').style.display='flex';}
+function doPin(){var p1=normPin(document.getElementById('p1').value);var e2=document.getElementById('p2');var p2=e2?normPin(e2.value):p1;
+ if(!/^\d{4,6}$/.test(p1)){alert('الرقم السري ٤ إلى ٦ أرقام');return;}
+ if(e2&&p1!==p2){alert('الرقمين مش زي بعض');return;}
+ var b=document.getElementById('pb');b.disabled=true;b.textContent='…';var act=D.pinSet?'auth':'setpin';
+ api({a:act,s:P.s,k:P.k,p:p1}).then(function(){PIN=p1;lsSet(p1);EDIT=true;cl();render();}).catch(function(e){b.disabled=false;b.textContent=D.pinSet?'تأكيد':'تعيين';pinMsg(e.message);});}
+function pinMsg(m){if(m==='locked')alert('محاولات كثيرة. حاولي بعد ١٥ دقيقة.');else if(m==='badpin')alert('الرقم السري غلط. جربي تاني.');else if(m==='nopin'){D.pinSet=false;openPin();alert('لسه مفيش رقم سري. اختاري واحد جديد.');}else if(m==='already'){D.pinSet=true;openPin();alert('الرقم السري مضبوط بالفعل. أدخليه.');}else if(m==='pinfmt')alert('الرقم السري ٤ إلى ٦ أرقام');else alert('تعذر. حاولي مرة أخرى');}
+function lockNow(){if(!confirm('إيقاف التعديل؟ هتحتاجي الرقم السري تاني.'))return;EDIT=false;PIN='';lsSet('');render();}
+function openF(rid){cur=null;(D.rows||[]).forEach(function(r){if(r.rid===rid)cur=r;});stt=cur?cur.status:'present';
  var c=document.getElementById('card');c.innerHTML='<h3 style="margin:0">'+(cur?'تعديل الحصة':'حصة جديدة')+'</h3><label>التاريخ</label><input type="date" id="fd" value="'+(cur?cur.date:today())+'"><label>الحضور</label><div class="two"><button id="bp" class="pp" onclick="setS(\'present\')">حضرت ✓</button><button id="ba" class="aa" onclick="setS(\'absent\')">غابت ✗</button></div><label>وقفت عند (السورة والآية)</label><input id="fs" value="'+esc(cur?cur.stop:'')+'"><label>ملاحظات</label><textarea id="fn" rows="3">'+esc(cur?cur.notes:'')+'</textarea><button class="save" id="sv" onclick="sv()">حفظ</button>'+(cur?'<button class="del" onclick="del()">حذف الحصة</button>':'')+'<button class="cancel" onclick="cl()">إلغاء</button>';
  setS(stt);document.getElementById('sh').style.display='flex';}
 function setS(v){stt=v;document.getElementById('bp').className='pp'+(v==='present'?' on':'');document.getElementById('ba').className='aa'+(v==='absent'?' on':'');}
 function cl(){document.getElementById('sh').style.display='none';}
 function sv(){var d=document.getElementById('fd').value;if(!d){alert('اختاري التاريخ');return;}var b=document.getElementById('sv');b.disabled=true;b.textContent='جاري الحفظ…';
- api({a:'save',s:P.s,k:P.k,rid:cur?cur.rid:'',date:d,status:stt,stop:document.getElementById('fs').value,notes:document.getElementById('fn').value}).then(function(){cl();load();}).catch(function(e){b.disabled=false;b.textContent='حفظ';alert('تعذر الحفظ، حاولي مرة أخرى');});}
-function del(){if(!confirm('حذف هذه الحصة؟'))return;api({a:'del',s:P.s,k:P.k,rid:cur.rid}).then(function(){cl();load();}).catch(function(){alert('تعذر الحذف');});}
-function addS(){var n=document.getElementById('nn').value;if(!n)return;api({a:'add',m:P.m,name:n}).then(function(){load();}).catch(function(){alert('تعذر الإضافة');});}
-function cp(t){var x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();try{document.execCommand('copy');}catch(e){}document.body.removeChild(x);alert('تم النسخ');}
+ api({a:'save',s:P.s,k:P.k,p:PIN,rid:cur?cur.rid:'',date:d,status:stt,stop:document.getElementById('fs').value,notes:document.getElementById('fn').value}).then(function(){cl();load();}).catch(function(e){b.disabled=false;b.textContent='حفظ';pinMsg(e.message);});}
+function del(){if(!confirm('حذف هذه الحصة؟'))return;api({a:'del',s:P.s,k:P.k,p:PIN,rid:cur.rid}).then(function(){cl();load();}).catch(function(e){pinMsg(e.message);});}
 load();
 </script></body></html>
