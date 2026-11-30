@@ -1,0 +1,61 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>كراسة المتابعة</title><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:'Segoe UI',Tahoma,Arial,sans-serif;color:#17453f;background:linear-gradient(160deg,#fffaf0,#f1ead8 55%,#dfeadf);min-height:100vh}
+.wrap{max-width:520px;margin:0 auto;padding:14px 12px 110px}
+.cover{background:#17453f;color:#fffaf0;border-radius:18px;padding:18px 14px 16px;text-align:center;border:3px solid #b98a2f;box-shadow:0 4px 14px rgba(23,69,63,.25)}
+.cover .orn{color:#d3a845;letter-spacing:6px;font-size:15px}.cover h1{margin:6px 0 2px;font-size:26px}.cover .sub{font-size:14px;color:#e8d9a8}
+.name{font-size:22px;font-weight:700;margin-top:10px;color:#fff}
+.stats{display:flex;gap:8px;margin:12px 0}.stat{flex:1;background:#fffaf0;border:2px solid #b98a2f;border-radius:12px;text-align:center;padding:8px 4px}.stat b{display:block;font-size:22px}.stat span{font-size:13px}
+.page{background:#fffdf6;border:1.5px solid #c9a24a;border-radius:12px;margin:10px 0;padding:10px 12px 10px 12px;position:relative;background-image:repeating-linear-gradient(transparent,transparent 27px,#e6dcc0 28px)}
+.page .top{display:flex;justify-content:space-between;align-items:center;gap:8px}.date{font-weight:700;font-size:16px}
+.badge{padding:3px 12px;border-radius:20px;font-size:14px;font-weight:700}.p{background:#d7ebd9;color:#17623a}.a{background:#f4d9d4;color:#8a2c1f}
+.stop{margin-top:6px;font-size:15px}.stop i{font-style:normal;color:#8a6a1c;font-size:13px}.notes{margin-top:4px;font-size:14px;color:#445}
+.edit{position:absolute;left:8px;bottom:6px;font-size:13px;color:#8a6a1c;background:none;border:0;padding:6px}
+.empty{text-align:center;color:#6a7a70;padding:30px 10px}
+.fab{position:fixed;bottom:14px;right:50%;transform:translateX(50%);background:#b98a2f;color:#fff;border:0;border-radius:30px;padding:15px 30px;font-size:18px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.3);font-family:inherit}
+.ro{text-align:center;font-size:12px;color:#7a8a80;margin-top:14px}
+.sheet{position:fixed;inset:0;background:rgba(10,30,26,.55);display:none;align-items:flex-end;justify-content:center;z-index:5}
+.card{background:#fffaf0;width:100%;max-width:520px;border-radius:20px 20px 0 0;padding:16px;max-height:92vh;overflow:auto}
+label{display:block;font-weight:700;margin:10px 0 4px}input,textarea{width:100%;font:inherit;font-size:17px;padding:11px;border:1.5px solid #b98a2f;border-radius:10px;background:#fff;color:#17453f}
+.two{display:flex;gap:10px}.two button{flex:1;padding:14px;border-radius:12px;font-size:18px;font-weight:700;border:2px solid #b98a2f;background:#fff;color:#17453f;font-family:inherit}
+.two button.on.pp{background:#2f7d4f;color:#fff;border-color:#2f7d4f}.two button.on.aa{background:#a8392b;color:#fff;border-color:#a8392b}
+.save{width:100%;margin-top:14px;padding:15px;border:0;border-radius:12px;background:#17453f;color:#fff;font-size:18px;font-weight:700;font-family:inherit}
+.del{width:100%;margin-top:8px;padding:11px;border:0;background:none;color:#a8392b;font-size:15px;font-family:inherit}.cancel{width:100%;padding:10px;border:0;background:none;color:#555;font-family:inherit;font-size:15px}
+.err{color:#a8392b;text-align:center;padding:30px}
+.srow{background:#fffdf6;border:1.5px solid #c9a24a;border-radius:12px;padding:10px;margin:8px 0}.srow .n{font-weight:700;font-size:17px}.lk{font-size:12px;direction:ltr;text-align:left;word-break:break-all;background:#f3ecdb;border-radius:8px;padding:6px;margin-top:6px}
+.cp{margin-top:4px;padding:8px 12px;border:1.5px solid #b98a2f;background:#fff;border-radius:10px;font-family:inherit;font-size:14px;color:#17453f}
+</style></head><body><div class="wrap" id="app"><div class="empty">جاري التحميل…</div></div>
+<div class="sheet" id="sh"><div class="card" id="card"></div></div>
+<script>
+var API='https://script.google.com/macros/s/AKfycbxdpika5w7Sn0Esjk6VTkKVi5B5PBkP--pgSGy9r9V-3JmeeP6uxDAJ1I-z37fPicPeGQ/exec';var _q=new URLSearchParams(location.search);var P={s:_q.get('s')||'',k:_q.get('k')||'',m:_q.get('m')||''},D=null,cur=null,stt='present';
+function api(o){return fetch(API+'?'+new URLSearchParams(o).toString()).then(function(r){return r.json();}).then(function(j){if(j&&j.err&&o.a!=='get')throw new Error(j.err);return j;});}
+function baseUrl(){return location.origin+location.pathname;}
+function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function dfmt(s){try{var d=new Date(s+'T12:00:00');return d.toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'});}catch(e){return s;}}
+function cover(t){return '<div class="cover"><div class="orn">✦ ✧ ✦ ✧ ✦</div><h1>كراسة المتابعة</h1><div class="sub">الحضور والحفظ</div>'+(t?'<div class="name">'+esc(t)+'</div>':'')+'</div>';}
+function load(){api({a:'get',s:P.s,k:P.k,m:P.m}).then(function(r){D=r;render();}).catch(function(e){document.getElementById('app').innerHTML=cover('')+'<div class="err">تعذر التحميل. تأكدي من الإنترنت وأعيدي المحاولة.</div>';});}
+function render(){var a=document.getElementById('app');
+ if(D.err){a.innerHTML=cover('')+'<div class="err">الرابط غير صحيح</div>';return;}
+ if(D.admin){var h=cover('إدارة الكراسات')+'<div style="margin-top:12px"><input id="nn" placeholder="اسم الطالبة"><button class="save" onclick="addS()">+ إضافة طالبة</button></div>';
+  D.students.forEach(function(s){var u1=baseUrl()+'?s='+s.id,u2=baseUrl()+'?s='+s.id+'&k='+s.key;
+   h+='<div class="srow"><div class="n">'+esc(s.name)+'</div>رابط الطالبة (للعرض فقط):<div class="lk">'+u1+'</div><button class="cp" onclick="cp(\''+u1+'\')">نسخ</button><br>رابط المُعلمة (للتعديل):<div class="lk">'+u2+'</div><button class="cp" onclick="cp(\''+u2+'\')">نسخ</button></div>';});
+  a.innerHTML=h;return;}
+ var p=0,b=0;D.rows.forEach(function(r){r.status==='present'?p++:b++;});
+ var h=cover(D.name)+'<div class="stats"><div class="stat"><b>'+D.rows.length+'</b><span>الحصص</span></div><div class="stat"><b>'+p+'</b><span>حضرت</span></div><div class="stat"><b>'+b+'</b><span>غابت</span></div></div>';
+ if(!D.rows.length)h+='<div class="empty">لا توجد حصص مسجلة بعد</div>';
+ D.rows.forEach(function(r){h+='<div class="page"><div class="top"><span class="date">'+esc(dfmt(r.date))+'</span><span class="badge '+(r.status==='present'?'p">حضرت ✓':'a">غابت ✗')+'</span></div>'+(r.stop?'<div class="stop"><i>وقفت عند:</i> '+esc(r.stop)+'</div>':'')+(r.notes?'<div class="notes">'+esc(r.notes)+'</div>':'')+(D.edit?'<button class="edit" onclick="openF(\''+r.rid+'\')">✎ تعديل</button>':'')+'</div>';});
+ if(D.edit)h+='<button class="fab" onclick="openF()">+ حصة جديدة</button>';else h+='<div class="ro">للعرض فقط</div>';
+ a.innerHTML=h;}
+function today(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+function openF(rid){cur=null;D.rows.forEach(function(r){if(r.rid===rid)cur=r;});stt=cur?cur.status:'present';
+ var c=document.getElementById('card');c.innerHTML='<h3 style="margin:0">'+(cur?'تعديل الحصة':'حصة جديدة')+'</h3><label>التاريخ</label><input type="date" id="fd" value="'+(cur?cur.date:today())+'"><label>الحضور</label><div class="two"><button id="bp" class="pp" onclick="setS(\'present\')">حضرت ✓</button><button id="ba" class="aa" onclick="setS(\'absent\')">غابت ✗</button></div><label>وقفت عند (السورة والآية)</label><input id="fs" value="'+esc(cur?cur.stop:'')+'"><label>ملاحظات</label><textarea id="fn" rows="3">'+esc(cur?cur.notes:'')+'</textarea><button class="save" id="sv" onclick="sv()">حفظ</button>'+(cur?'<button class="del" onclick="del()">حذف الحصة</button>':'')+'<button class="cancel" onclick="cl()">إلغاء</button>';
+ setS(stt);document.getElementById('sh').style.display='flex';}
+function setS(v){stt=v;document.getElementById('bp').className='pp'+(v==='present'?' on':'');document.getElementById('ba').className='aa'+(v==='absent'?' on':'');}
+function cl(){document.getElementById('sh').style.display='none';}
+function sv(){var d=document.getElementById('fd').value;if(!d){alert('اختاري التاريخ');return;}var b=document.getElementById('sv');b.disabled=true;b.textContent='جاري الحفظ…';
+ api({a:'save',s:P.s,k:P.k,rid:cur?cur.rid:'',date:d,status:stt,stop:document.getElementById('fs').value,notes:document.getElementById('fn').value}).then(function(){cl();load();}).catch(function(e){b.disabled=false;b.textContent='حفظ';alert('تعذر الحفظ، حاولي مرة أخرى');});}
+function del(){if(!confirm('حذف هذه الحصة؟'))return;api({a:'del',s:P.s,k:P.k,rid:cur.rid}).then(function(){cl();load();}).catch(function(){alert('تعذر الحذف');});}
+function addS(){var n=document.getElementById('nn').value;if(!n)return;api({a:'add',m:P.m,name:n}).then(function(){load();}).catch(function(){alert('تعذر الإضافة');});}
+function cp(t){var x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();try{document.execCommand('copy');}catch(e){}document.body.removeChild(x);alert('تم النسخ');}
+load();
+</script></body></html>
