@@ -18,7 +18,7 @@
 .badge.p{background:#dff0e3;color:#17623a}.badge.a{background:#fbe0dc;color:#8a2c1f}
 .empty{text-align:center;color:#6a7a70;padding:26px 10px}
 .sheet{position:fixed;inset:0;background:rgba(10,30,26,.55);display:none;align-items:flex-end;justify-content:center;z-index:5}
-.card{background:#fffaf0;width:100%;max-width:520px;border-radius:20px 20px 0 0;padding:16px;max-height:92vh;overflow:auto}
+.card{background:#fffaf0;width:100%;max-width:520px;border-radius:20px 20px 0 0;padding:16px 16px 30px;max-height:88vh;overflow:auto}
 label{display:block;font-weight:700;margin:10px 0 4px}input,textarea{width:100%;font:inherit;font-size:17px;padding:11px;border:1.5px solid #b98a2f;border-radius:10px;background:#fff;color:#17453f}
 .two{display:flex;gap:10px}.two button{flex:1;padding:13px;border-radius:12px;font-size:17px;font-weight:700;border:2px solid #b98a2f;background:#fff;color:#17453f;font-family:inherit}
 .two button.on.p{background:#2f7d4f;color:#fff;border-color:#2f7d4f}.two button.on.a{background:#a8392b;color:#fff;border-color:#a8392b}
@@ -65,6 +65,7 @@ function load(){return api({a:'get',t:T,p:PIN}).then(function(r){DATA=r;render()
   else if(e.message==='nopin'){PINSET=false;renderPin();}
   else document.getElementById('app').innerHTML=cover()+'<div class="err">تعذر التحميل. تأكدي من الإنترنت.</div>';});}
 function renderPin(msg){
+ var ap=document.getElementById('app');if(ap&&!/لوحة المعلمة/.test(ap.innerHTML))ap.innerHTML=cover();
  var c=document.getElementById('card');
  var h='<h3 style="margin:0">🔒 لوحة المعلمة</h3>';
  if(PINSET){h+='<p class="hint">ادخلي الرقم السري بتاعك.</p><label>الرقم السري</label><input id="p1" type="password" inputmode="numeric" maxlength="6" autocomplete="off">';}
