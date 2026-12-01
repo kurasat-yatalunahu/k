@@ -37,6 +37,8 @@ label{display:block;font-weight:700;margin:10px 0 4px}input,textarea{width:100%;
 var API='https://script.google.com/macros/s/AKfycbxdpika5w7Sn0Esjk6VTkKVi5B5PBkP--pgSGy9r9V-3JmeeP6uxDAJ1I-z37fPicPeGQ/exec';
 var _q=new URLSearchParams(location.search);
 var P={s:_q.get('s')||'',k:_q.get('k')||'',m:_q.get('m')||''};
+function cleanP(v){return String(v||'').replace(/^[\s"'\u00ab\u00bb]+/,'').replace(/[\s"'\u00ab\u00bb.,;:!?\u060c\u061b)\]]+$/,'');}
+P.s=cleanP(P.s);P.k=cleanP(P.k);P.m=cleanP(P.m);
 var D=null,cur=null,stt='present',EDIT=false,PIN='',LINKS=[];
 function api(o,n){n=n||0;var u=API+'?'+new URLSearchParams(o).toString();var c=window.AbortController?new AbortController():null;var t=setTimeout(function(){if(c)c.abort();},12000);
 return fetch(u,c?{signal:c.signal}:{}).then(function(r){clearTimeout(t);return r.json();}).then(function(j){if(j&&j.err&&o.a!=='get')throw new Error(j.err);return j;}).catch(function(e){clearTimeout(t);if(n<3&&o.a==='get')return api(o,n+1);throw e;});}
@@ -52,7 +54,7 @@ function load(){api({a:'get',s:P.s,k:P.k,m:P.m}).then(function(r){D=r;
  if(!D.err&&!D.admin&&D.keyOk){var sp=lsGet();if(sp){PIN=sp;api({a:'auth',s:P.s,k:P.k,p:PIN}).then(function(){EDIT=true;render();}).catch(function(){PIN='';lsSet('');render();});return;}}
  render();}).catch(function(){document.getElementById('app').innerHTML=cover('')+'<div class="err">تعذر التحميل. تأكدي من الإنترنت وأعيدي المحاولة.</div>';});}
 function render(){var a=document.getElementById('app');
- if(D.err){a.innerHTML=cover('')+'<div class="err">'+(D.err==='none'?'الرابط غير صحيح':'تعذر فتح الكراسة')+'</div>';return;}
+ if(D.err){var em=D.err==='none'?'الرابط غير صحيح':(D.err==='locked'?'محاولات كثيرة. جربي تاني بعد ربع ساعة.':'الرابط ناقص أو فيه حرف زيادة. خدي الرابط من الدكتور تاني.');a.innerHTML=cover('')+'<div class="err">'+em+'</div>';return;}
  if(D.admin){renderAdmin();return;}
  var p=0,b=0;(D.rows||[]).forEach(function(r){r.status==='present'?p++:b++;});
  var h=cover(D.name)+'<div class="stats"><div class="stat"><b>'+(D.rows||[]).length+'</b><span>الحصص</span></div><div class="stat"><b>'+p+'</b><span>حضرت</span></div><div class="stat"><b>'+b+'</b><span>غابت</span></div></div>';
