@@ -37,7 +37,7 @@ label{display:block;font-weight:700;margin:10px 0 4px}input,textarea{width:100%;
 var API='https://script.google.com/macros/s/AKfycbxdpika5w7Sn0Esjk6VTkKVi5B5PBkP--pgSGy9r9V-3JmeeP6uxDAJ1I-z37fPicPeGQ/exec';
 var _q=new URLSearchParams(location.search);
 var P={s:_q.get('s')||'',k:_q.get('k')||'',m:_q.get('m')||''};
-function cleanP(v){return String(v||'').replace(/^[\s"'\u00ab\u00bb]+/,'').replace(/[\s"'\u00ab\u00bb.,;:!?\u060c\u061b)\]]+$/,'');}
+function cleanP(v){return String(v||'').replace(/[\u200b-\u200f\u202a-\u202e\ufeff\s"'\u00ab\u00bb]/g,'').replace(/[.,;:!?\u060c\u061b)\]]+$/,'');}
 P.s=cleanP(P.s);P.k=cleanP(P.k);P.m=cleanP(P.m);
 var D=null,cur=null,stt='present',EDIT=false,PIN='',LINKS=[];
 function api(o,n){n=n||0;var u=API+'?'+new URLSearchParams(o).toString();var c=window.AbortController?new AbortController():null;var t=setTimeout(function(){if(c)c.abort();},12000);
