@@ -41,12 +41,22 @@ label{display:block;font-weight:700;margin:10px 0 4px}input,textarea{width:100%;
 var API='https://script.google.com/macros/s/AKfycbxdpika5w7Sn0Esjk6VTkKVi5B5PBkP--pgSGy9r9V-3JmeeP6uxDAJ1I-z37fPicPeGQ/exec';
 var _q=new URLSearchParams(location.search);
 var K=_q.get('k')||'',M=_q.get('m')||'';
-var D=null,EDIT=false,PIN='',cur=null,kind='expense',cat='food',MY={y:new Date().getFullYear(),m:new Date().getMonth()};
+var D=null,EDIT=false,PIN='',cur=null,kind='expense',cat='food',MY={y:new Date().getFullYear(),m:new Date().getMonth()},LOCKED=true;
 var MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 var CATS=[['food','أكل وشرب','🍔'],['transport','مواصلات','🚌'],['bills','فواتير','🧾'],['health','علاج ودوا','💊'],['home','البيت','🏠'],['other','تاني','📦']];
 function catOf(v){for(var i=0;i<CATS.length;i++)if(CATS[i][0]===v)return CATS[i];return CATS[5];}
-function api(o,n){n=n||0;o.svc='miz';var u=API+'?'+new URLSearchParams(o).toString();var c=window.AbortController?new AbortController():null;var t=setTimeout(function(){if(c)c.abort();},12000);
-return fetch(u,c?{signal:c.signal}:{}).then(function(r){clearTimeout(t);return r.json();}).then(function(j){if(j&&j.err&&o.a!=='get')throw new Error(j.err);return j;}).catch(function(e){clearTimeout(t);if(n<3&&o.a==='get')return api(o,n+1);throw e;});}
+function LS(){try{return JSON.parse(localStorage.getItem('miz_v1')||'{}');}catch(e){return {};}}
+function LSS(o){try{localStorage.setItem('miz_v1',JSON.stringify(o));}catch(e){alert('مساحة الموبايل امتلأت');}}
+function api(o){
+ if(o.a==='get'){return Promise.resolve({keyOk:true,pinSet:false,entries:LS().entries||[]});}
+ if(o.a==='auth'||o.a==='setpin'){return Promise.resolve({ok:true});}
+ if(o.a==='save'){var S=LS(),arr=S.entries||[];var amt=Number(o.amount)||0;
+  var e={id:o.id||('e'+Date.now().toString(36)+Math.floor(Math.random()*999).toString(36)),date:o.date,kind:o.kind,cat:o.cat,label:o.label,amount:amt};
+  var f=false;for(var i=0;i<arr.length;i++){if(arr[i].id===e.id){arr[i]=e;f=true;}}
+  if(!f)arr.push(e);S.entries=arr;LSS(S);return Promise.resolve({ok:true});}
+ if(o.a==='del'){var S2=LS();S2.entries=(S2.entries||[]).filter(function(x){return x.id!==o.id;});LSS(S2);return Promise.resolve({ok:true});}
+ return Promise.resolve({err:'bad'});
+}
 function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function pk(){return 'mp_pin';}
 function lsGet(){try{return localStorage.getItem(pk())||'';}catch(e){return '';}}
@@ -56,12 +66,26 @@ function normPin(v){return num(v).replace(/[^\d]/g,'');}
 function money(n){var v=Math.round((Number(n)||0)*100)/100;var s=(v%1?v.toFixed(2):String(v));return s.replace(/\B(?=(\d{3})+(?!\d))/g,',');}
 function dfmt(s){try{var d=new Date(s+'T12:00:00');return d.toLocaleDateString('ar-EG',{day:'numeric',month:'short'});}catch(e){return s;}}
 function today(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
-function load(){api({a:'get',k:K,m:M}).then(function(r){D=r;
- if(!D.err&&!D.admin){var sp=lsGet();if(sp){PIN=sp;api({a:'auth',k:K,p:PIN}).then(function(){EDIT=true;render();}).catch(function(){PIN='';lsSet('');render();});return;}}
- render();}).catch(function(){document.getElementById('app').innerHTML=cover()+'<div class="err">تعذر التحميل. تأكد من الإنترنت وأعد المحاولة.</div>';});}
+function pinCfg(){try{return JSON.parse(localStorage.getItem('miz_pin')||'null');}catch(e){return null;}}
+function pinSave(h,s){try{localStorage.setItem('miz_pin',JSON.stringify({h:h,s:s}));}catch(e){}}
+function sha256(t){return crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return ('0'+x.toString(16)).slice(-2);}).join('');});}
+function load(){D={keyOk:true,pinSet:!!pinCfg(),entries:(LS().entries||[])};LOCKED=true;EDIT=false;render();}
+function renderLock(){var a=document.getElementById('app');var c=pinCfg();var h=cover();
+ if(!c){h+='<div class="srow"><div style="font-weight:700">أول مرة: اختار رقم سري</div><p class="hint">من ٤ إلى ٦ أرقام، يفتح بيه الصفحة على الموبايل ده.</p><label>الرقم السري</label><input id="lp1" type="password" inputmode="numeric" maxlength="6" autocomplete="off"><label>تأكيد الرقم</label><input id="lp2" type="password" inputmode="numeric" maxlength="6" autocomplete="off"><button class="save" onclick="setLocalPin()">تعيين وفتح</button></div>';}
+ else{h+='<div class="srow"><div style="font-weight:700">🔒 الصفحة مقفولة</div><label>الرقم السري</label><input id="lp1" type="password" inputmode="numeric" maxlength="6" autocomplete="off"><button class="save" onclick="unlock()">فتح</button><div style="text-align:center;margin-top:6px"><button class="cancel" onclick="openRs()">نسيت الرقم؟ استرجاع نسخة احتياطية</button></div></div>';}
+ a.innerHTML=h;}
+function setLocalPin(){var p1=normPin(document.getElementById('lp1').value);var p2=normPin(document.getElementById('lp2').value);
+ if(!/^\d{4,6}$/.test(p1)){alert('الرقم ٤ إلى ٦ أرقام');return;}
+ if(p1!==p2){alert('الرقمين مش زي بعض');return;}
+ var s=String(Date.now())+Math.floor(Math.random()*1e6);
+ sha256(s+':'+p1).then(function(h){pinSave(h,s);LOCKED=false;EDIT=true;render();});}
+function unlock(){var p=normPin(document.getElementById('lp1').value);var c=pinCfg();if(!c)return;
+ sha256(c.s+':'+p).then(function(h){if(h===c.h){LOCKED=false;EDIT=true;render();}else{alert('الرقم غلط');}});}
+function lockNow(){LOCKED=true;EDIT=false;render();}
 function cover(){return '<div class="cover"><div class="orn">✦ ✧ ✦ ✧ ✦</div><h1>مصاريفي</h1><div class="sub">الدخل والمصاريف الشهرية</div></div>';}
 function monthKey(){return MY.y+'-'+('0'+(MY.m+1)).slice(-2);}
 function render(){var a=document.getElementById('app');
+ if(LOCKED){renderLock();return;}
  if(D.err){a.innerHTML=cover()+'<div class="err">الرابط غير صحيح</div>';return;}
  if(D.admin){renderAdmin();return;}
  var rows=(D.entries||[]).filter(function(e){return String(e.date).slice(0,7)===monthKey();});
@@ -77,8 +101,9 @@ function render(){var a=document.getElementById('app');
  if(!rows.length)h+='<div class="empty">مفيش حركات الشهر ده</div>';
  rows.forEach(function(e){var c=e.kind==='income'?['','دخل','💰']:catOf(e.cat);
   h+='<div class="ent" onclick="openF(\''+esc(e.id)+'\')"><div class="ic">'+c[2]+'</div><div class="mid"><div class="lb">'+esc(e.label||c[1])+'</div><div class="dt">'+esc(dfmt(e.date))+' · '+esc(c[1])+'</div></div><div class="am '+(e.kind==='income'?'inc':'exp')+'">'+(e.kind==='income'?'+':'−')+money(e.amount)+'</div></div>';});
- if(EDIT)h+='<div class="lockline"><button onclick="lockNow()">🔒 إيقاف التعديل</button></div><button class="fab" onclick="openF()">+ إضافة</button>';
- else h+='<button class="fab lock" onclick="openPin()">🔒 تفعيل التعديل</button>';
+ h+='<div class="lockline"><button onclick="bk()">نسخة احتياطية</button> · <button onclick="openRs()">استرجاع</button> · <button onclick="lockNow()">🔒 قفل</button></div>';
+ h+='<div class="ro">البيانات محفوظة على الموبايل ده بس. خد نسخة احتياطية كل فترة.</div>';
+ h+='<button class="fab" onclick="openF()">+ إضافة</button>';
  a.innerHTML=h;}
 function renderAdmin(){var a=document.getElementById('app');
  var h=cover()+'<div class="srow">رابطك الخاص (متشاركوش):<div style="font-size:12px;direction:ltr;text-align:left;word-break:break-all;background:#f3ecdb;border-radius:8px;padding:6px;margin-top:6px">'+esc(location.origin+location.pathname+'?k='+D.key)+'</div>'+
@@ -127,5 +152,16 @@ function sv(){var amt=num(document.getElementById('fa').value);if(!(Number(amt)>
  api({a:'save',k:K,p:PIN,id:cur?cur.id:'',date:d,kind:kind,cat:(kind==='income'?'':cat),label:document.getElementById('fl').value,amount:amt})
  .then(function(){cl();load();}).catch(function(e){b.disabled=false;b.textContent='حفظ';pinMsg(e.message);});}
 function del(){if(!confirm('حذف الحركة دي؟'))return;api({a:'del',k:K,p:PIN,id:cur.id}).then(function(){cl();load();}).catch(function(e){pinMsg(e.message);});}
+function bk(){var t=btoa(unescape(encodeURIComponent(JSON.stringify(LS()))));
+ var x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();
+ try{document.execCommand('copy');}catch(e){}document.body.removeChild(x);
+ alert('اتنسخت النسخة الاحتياطية. الصقها في واتساب عندك أو في الملاحظات.');}
+function openRs(){var c=document.getElementById('card');
+ c.innerHTML='<h3 style="margin:0">استرجاع نسخة</h3><p class="hint">الصق كود النسخة الاحتياطية. ده هيستبدل اللي على الموبايل.</p><textarea id="rs" rows="6" style="font-size:12px"></textarea><button class="save" onclick="doRs()">استرجاع</button><button class="cancel" onclick="cl()">إلغاء</button>';
+ document.getElementById('sh').style.display='flex';}
+function doRs(){var v=document.getElementById('rs').value.trim();if(!v){alert('الصق الكود');return;}
+ try{var o=JSON.parse(decodeURIComponent(escape(atob(v))));if(!o||!o.entries)throw 0;
+  if(!confirm('هيتم استبدال البيانات الحالية. متأكد؟'))return;
+  LSS(o);try{localStorage.removeItem('miz_pin');}catch(e){}cl();load();}catch(e){alert('الكود مش صحيح');}}
 load();
 </script></body></html>
